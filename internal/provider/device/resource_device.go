@@ -109,14 +109,7 @@ func ResourceDevice() *schema.Resource {
 					"everything\", not \"trunk nothing\".",
 				Type:     schema.TypeSet,
 				Optional: true,
-				// Key set identity by port `number` only (see portOverrideSetHash):
-				// the controller auto-populates/echoes per-port VLAN fields
-				// (e.g. setting_preference or a native VLAN) on override entries
-				// the user never declared them on. Hashing the whole element would
-				// let such an echo change an element's identity and churn the set
-				// (perpetual add/remove diff). Combined with the Optional+Computed
-				// VLAN attributes below, an undeclared field reads back the
-				// controller value without producing a diff.
+				// Identity covers the user-set fields but not the controller-echoed VLAN ones (see portOverrideSetHash).
 				Set: portOverrideSetHash,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -677,18 +670,26 @@ func radioSetHash(v interface{}) int {
 	return schema.HashString(name)
 }
 
-// portOverrideSetHash keys the `port_override` set by port `number` only, so the
-// controller echoing/auto-populating per-port fields (e.g. setting_preference or
-// a native VLAN) on an entry the user didn't declare them on does not change the
-// element's set identity and churn the set. Together with the Optional+Computed
-// VLAN attributes, an undeclared field reads back the controller value without a
-// perpetual add/remove diff. `number` is Required and unique per port
-// (setToPortOverrides already dedupes by PortIDX), so it is a sound stable key.
-// Mirrors the radioSetHash precedent.
+// portOverrideSetHash is the set identity of a port_override element. SDKv2 skips the nested diff of a set
+// whose hash codes are unchanged, so every field left out of the hash can never be planned (#199). It covers the
+// fields the user sets (number, name, profile, op_mode, poe_mode, LAG size) and leaves out the Optional+Computed
+// VLAN fields the controller echoes, which would otherwise churn the set. op_mode and poe_mode are normalised
+// to their controller defaults so omitting them matches the echoed value.
 func portOverrideSetHash(v interface{}) int {
 	m, _ := v.(map[string]interface{})
 	number, _ := m["number"].(int)
-	return schema.HashInt(number)
+	name, _ := m["name"].(string)
+	profile, _ := m["port_profile_id"].(string)
+	opMode, _ := m["op_mode"].(string)
+	poeMode, _ := m["poe_mode"].(string)
+	aggregate, _ := m["aggregate_num_ports"].(int)
+	if opMode == "" {
+		opMode = "switch"
+	}
+	if poeMode == "" {
+		poeMode = "auto"
+	}
+	return schema.HashString(fmt.Sprintf("%d|%s|%s|%s|%s|%d", number, name, profile, opMode, poeMode, aggregate))
 }
 
 // radiosFromDevice returns radio state for only the bands the user manages
