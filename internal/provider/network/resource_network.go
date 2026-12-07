@@ -997,7 +997,7 @@ func resourceNetworkApplyResourceData(d *schema.ResourceData, n *unifi.Network) 
 	remoteVPNSubnetsRaw, _ := d.Get("remote_vpn_subnets").([]interface{})
 	remoteVPNSubnets, err := utils.ListToStringSlice(remoteVPNSubnetsRaw)
 	if err != nil {
-		return nil, fmt.Errorf("unable to convert remote_vpn_subnets to string slice: %w", err)
+		return fmt.Errorf("unable to convert remote_vpn_subnets to string slice: %w", err)
 	}
 	remoteVPNSubnets = utils.CidrListZeroBased(remoteVPNSubnets)
 
