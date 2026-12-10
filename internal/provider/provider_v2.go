@@ -19,6 +19,7 @@ import (
 	"github.com/filipowm/terraform-provider-unifi/internal/provider/dns"
 	"github.com/filipowm/terraform-provider-unifi/internal/provider/firewall"
 	"github.com/filipowm/terraform-provider-unifi/internal/provider/portal"
+	"github.com/filipowm/terraform-provider-unifi/internal/provider/routing"
 	"github.com/filipowm/terraform-provider-unifi/internal/provider/settings"
 	"github.com/filipowm/terraform-provider-unifi/internal/provider/utils"
 	"github.com/filipowm/terraform-provider-unifi/internal/provider/validators"
@@ -196,6 +197,8 @@ func (p *unifiProvider) Resources(_ context.Context) []func() resource.Resource 
 		firewall.NewFirewallZonePolicyResource,
 		firewall.NewFirewallZonePolicyOrderResource,
 		portal.NewPortalFileResource,
+		routing.NewBgpResource,
+		routing.NewSiteToSiteVPNResource,
 		settings.NewAutoSpeedtestResource,
 		settings.NewConnectivityResource,
 		settings.NewCountryResource,
